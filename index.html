@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RF WaveCode — 102-App Interactive Honeycomb Explorer</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #050a14;
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* True Interlocking Border-Sharing Honeycomb */
+    .honeycomb-rows {
+      display: block;
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 8px 10px 22px 10px;
+    }
+    .honeycomb-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: max-content;
+      margin: 0 auto;
+    }
+    .hex-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: -14.5px; /* Tucks rows tightly so angled borders share edges */
+    }
+    @media (min-width: 640px) {
+      .hex-row {
+        margin-bottom: -24px;
+      }
+    }
+    @media (min-width: 1024px) {
+      .hex-row {
+        margin-bottom: -29px;
+      }
+    }
+    .hex-row:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Hexagon Tile */
+    .hex-wrap {
+      width: 58px;
+      height: 67px;
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      margin-left: -2px; /* Share vertical side borders */
+      transition: transform 0.2s ease, filter 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    @media (min-width: 640px) {
+      .hex-wrap {
+        width: 82px;
+        height: 95px;
+        margin-left: -2px;
+      }
+    }
+    @media (min-width: 1024px) {
+      .hex-wrap {
+        width: 98px;
+        height: 113px;
+        margin-left: -2px;
+      }
+    }
+    .hex-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: -14.5px; /* Tucks rows tightly so angled borders share edges */
+    }
+    @media (min-width: 640px) {
+      .hex-row {
+        margin-bottom: -21px;
+      }
+    }
+    @media (min-width: 1024px) {
+      .hex-row {
+        margin-bottom: -25px;
+      }
+    }
+    .hex-wrap:first-child {
+      margin-left: 0;
+    }
+    .hex-wrap:hover {
+      transform: scale(1.06);
+      z-index: 20;
+    }
+    .hex-wrap:active {
+      transform: scale(0.96);
+    }
+
+    .hex-outer {
+      width: 100%;
+      height: 100%;
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+      background-color: #334155; /* Shared border color */
+      padding: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.25s ease;
+    }
+    .hex-inner {
+      width: 100%;
+      height: 100%;
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+      background: linear-gradient(160deg, #1e293b 0%, #0f172a 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 4px 3px;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    /* Inactive (Greyed-Out) Text & Icon */
+    .hex-icon {
+      font-size: 0.78rem;
+      color: #64748b;
+      margin-bottom: 2px;
+      transition: color 0.25s ease, transform 0.25s ease;
+    }
+    .hex-label {
+      font-size: 0.44rem;
+      font-weight: 700;
+      color: #94a3b8;
+      line-height: 1.05;
+      word-break: break-word;
+      letter-spacing: 0.01em;
+      transition: color 0.25s ease;
+    }
+    .hex-num {
+      display: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.52rem;
+      color: #475569;
+      margin-top: 2px;
+      transition: color 0.25s ease;
+    }
+    @media (min-width: 640px) {
+      .hex-icon { font-size: 1.05rem; margin-bottom: 4px; }
+      .hex-label { font-size: 0.58rem; line-height: 1.1; }
+      .hex-num { display: block; }
+    }
+    @media (min-width: 1024px) {
+      .hex-icon { font-size: 1.2rem; margin-bottom: 5px; }
+      .hex-label { font-size: 0.65rem; }
+    }
+
+    /* Active (Color Pop) States by Domain */
+    .hex-wrap.active {
+      z-index: 15;
+      filter: drop-shadow(0 0 12px var(--hex-glow, rgba(0, 229, 255, 0.55)));
+    }
+    .hex-wrap.active .hex-outer {
+      background: var(--hex-border, #00e5ff);
+    }
+    .hex-wrap.active .hex-inner {
+      background: var(--hex-bg, linear-gradient(160deg, #0e7490 0%, #083344 100%));
+    }
+    .hex-wrap.active .hex-icon {
+      color: #ffffff;
+      transform: scale(1.1);
+    }
+    .hex-wrap.active .hex-label {
+      color: #ffffff;
+    }
+    .hex-wrap.active .hex-num {
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    /* Custom Scrollbar for Preview Pane */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b1324; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #00e5ff; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-[#0b1324]/95 backdrop-blur border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-cyan-400">
+          <i class="fa-solid fa-hexagon-nodes text-lg"></i>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-lg font-extrabold tracking-tight text-white">
+            RF WaveCode <span class="text-cyan-400">102-App Honeycomb</span>
+          </h1>
+          <p class="text-[11px] text-slate-400">Tap any hexagons to mix &amp; match all 102 solvers — selected modules light up in color</p>
+        </div>
+      </div>
+
+      <!-- Quick Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="selectedBadge" class="px-3 py-1.5 rounded-full text-xs font-mono font-semibold bg-slate-900 border border-slate-700 text-slate-300">
+          Selected: <strong class="text-cyan-400">0</strong> / 102
+        </span>
+        <button type="button" onclick="selectTopBundle('das')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 transition">
+          Public Safety DAS
+        </button>
+        <button type="button" onclick="selectTopBundle('transit')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-lime-500/15 text-lime-300 border border-lime-500/30 hover:bg-lime-500/25 transition">
+          Transit
+        </button>
+        <button type="button" onclick="selectTopBundle('cryo')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25 transition">
+          Cryo &amp; Thermal
+        </button>
+        <button type="button" onclick="selectTopBundle('rad')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 transition">
+          Rad &amp; Shield
+        </button>
+        <button type="button" onclick="selectTopBundle('prop')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-purple-500/15 text-purple-300 border border-purple-500/30 hover:bg-purple-500/25 transition">
+          Propulsion
+        </button>
+        <button type="button" onclick="selectTopBundle('lunar')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 transition">
+          Lunar ISRU
+        </button>
+        <button type="button" onclick="selectTopBundle('optics')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-500/15 text-blue-300 border border-blue-500/30 hover:bg-blue-500/25 transition">
+          Optics &amp; Nav
+        </button>
+        <button type="button" onclick="selectTopBundle('artemis')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25 transition">
+          Artemis Core
+        </button>
+        <button type="button" onclick="clearAllSelections()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+          Reset All
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Responsive Layout -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 space-y-6">
+
+    <!-- TOP: 30-Hexagon Honeycomb Grid -->
+    <section class="w-full bg-[#0b1324] border border-slate-800/80 rounded-2xl p-4 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-800/80">
+        <h2 class="text-xs sm:text-sm font-bold text-slate-200 uppercase tracking-wider flex items-center gap-2">
+          <i class="fa-solid fa-layer-group text-cyan-400"></i>
+          <span>All 102 Air-Gapped Solvers (Greyed Out = Inactive)</span>
+        </h2>
+        <!-- Domain Color Legend -->
+        <div class="flex flex-wrap items-center gap-2.5 text-[10px] font-mono text-slate-400">
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-cyan-400 inline-block"></span>Cryo</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></span>Power/RF</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-400 inline-block"></span>Rad/Shield</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-purple-400 inline-block"></span>Propulsion</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-400 inline-block"></span>Lunar</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-blue-400 inline-block"></span>Optics/Nav</span>
+        </div>
+      </div>
+
+      <!-- Honeycomb Container -->
+      <div id="honeycombGrid" class="honeycomb-rows">
+        <!-- 102 Interlocking Hexagons injected by JS -->
+      </div>
+    </section>
+
+    <!-- BOTTOM: Dynamic Mix-and-Match Hardware Preview Pane with Interactive Sliders -->
+    <section class="w-full max-w-5xl mx-auto bg-[#0b1324] border border-slate-700/80 rounded-2xl overflow-hidden shadow-2xl">
+      <div class="p-4 sm:p-5 border-b border-slate-800/80 bg-[#080f1d] space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-eye text-cyan-400"></i>
+            <span>Hardware Architecture Preview — What Your Selected Stack Builds</span>
+          </h2>
+          <span id="previewCountPill" class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+            0 Active
+          </span>
+        </div>
+
+        <!-- Live Integrated Hardware Blueprint (SVG) -->
+        <div class="bg-[#050a14] border border-slate-800 rounded-xl p-3 sm:p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+              <i class="fa-solid fa-microchip text-cyan-400 mr-1"></i>Live System Block Diagram (Lights up by selected domain)
+            </span>
+            <span id="hwStatusTag" class="text-[10px] font-mono text-slate-500">Standby — Tap hexagons above</span>
+          </div>
+          <svg id="hardwareSvg" viewBox="0 0 820 200" class="w-full h-auto block" xmlns="http://www.w3.org/2000/svg">
+            <!-- Subtle Grid Background -->
+            <defs>
+              <pattern id="bpGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#1e293b" stroke-width="0.6"/>
+              </pattern>
+            </defs>
+            <rect x="0" y="0" width="820" height="200" rx="10" fill="url(#bpGrid)" />
+
+            <!-- Structural Bus Backbone -->
+            <line x1="90" y1="100" x2="730" y2="100" stroke="#334155" stroke-width="4" stroke-dasharray="6,4" />
+
+            <!-- Node 1: Rad/Shield Outer Shell -->
+            <g id="hwNodeRad" opacity="0.28" style="transition: opacity 0.3s ease;">
+              <rect x="20" y="26" width="120" height="148" rx="12" fill="#4c0519" stroke="#fb7185" stroke-width="2" />
+              <text x="80" y="54" text-anchor="middle" fill="#fda4af" font-size="11" font-weight="700" font-family="Inter, sans-serif">RAD / SHIELD</text>
+              <rect x="44" y="68" width="72" height="58" rx="6" fill="#0f172a" stroke="#fb7185" stroke-width="1.5" />
+              <text x="80" y="95" text-anchor="middle" fill="#fff" font-size="10" font-family="JetBrains Mono, monospace">Whipple</text>
+              <text x="80" y="109" text-anchor="middle" fill="#fda4af" font-size="9" font-family="JetBrains Mono, monospace">&amp; Latchup</text>
+              <text id="hwCountRad" x="80" y="152" text-anchor="middle" fill="#fda4af" font-size="10" font-family="JetBrains Mono, monospace">0 active</text>
+            </g>
+
+            <!-- Node 2: Cryo & Thermal Tank -->
+            <g id="hwNodeCryo" opacity="0.28" style="transition: opacity 0.3s ease;">
+              <rect x="160" y="34" width="116" height="132" rx="18" fill="#083344" stroke="#22d3ee" stroke-width="2" />
+              <text x="218" y="60" text-anchor="middle" fill="#67e8f9" font-size="11" font-weight="700" font-family="Inter, sans-serif">CRYO / THERMAL</text>
+              <circle cx="218" cy="100" r="24" fill="#0f172a" stroke="#22d3ee" stroke-width="1.5" />
+              <text x="218" y="104" text-anchor="middle" fill="#fff" font-size="9" font-family="JetBrains Mono, monospace">LOX/LH2</text>
+              <text id="hwCountCryo" x="218" y="148" text-anchor="middle" fill="#67e8f9" font-size="10" font-family="JetBrains Mono, monospace">0 active</text>
+            </g>
+
+            <!-- Node 3: Core Power / RF Rack -->
+            <g id="hwNodePower" opacity="0.28" style="transition: opacity 0.3s ease;">
+              <rect x="296" y="20" width="144" height="160" rx="10" fill="#451a03" stroke="#fbbf24" stroke-width="2.2" />
+              <text x="368" y="46" text-anchor="middle" fill="#fcd34d" font-size="11" font-weight="700" font-family="Inter, sans-serif">POWER / RF CORE</text>
+              <rect x="314" y="60" width="108" height="22" rx="4" fill="#0f172a" stroke="#fbbf24" stroke-width="1.2" />
+              <text x="368" y="75" text-anchor="middle" fill="#fff" font-size="9" font-family="JetBrains Mono, monospace">GaN / BDA Amp</text>
+              <rect x="314" y="88" width="108" height="22" rx="4" fill="#0f172a" stroke="#fbbf24" stroke-width="1.2" />
+              <text x="368" y="103" text-anchor="middle" fill="#fff" font-size="9" font-family="JetBrains Mono, monospace">UPS / Battery</text>
+              <rect x="314" y="116" width="108" height="22" rx="4" fill="#0f172a" stroke="#fbbf24" stroke-width="1.2" />
+              <text x="368" y="131" text-anchor="middle" fill="#fff" font-size="9" font-family="JetBrains Mono, monospace">EMI / Magnetics</text>
+              <text id="hwCountPower" x="368" y="162" text-anchor="middle" fill="#fcd34d" font-size="10" font-family="JetBrains Mono, monospace">0 active</text>
+            </g>
+
+            <!-- Node 4: Optics & Nav Sensor Mast -->
+            <g id="hwNodeOptics" opacity="0.28" style="transition: opacity 0.3s ease;">
+              <rect x="460" y="34" width="112" height="132" rx="10" fill="#172554" stroke="#60a5fa" stroke-width="2" />
+              <text x="516" y="60" text-anchor="middle" fill="#93c5fd" font-size="11" font-weight="700" font-family="Inter, sans-serif">OPTICS / NAV</text>
+              <polygon points="516,74 542,118 490,118" fill="#0f172a" stroke="#60a5fa" stroke-width="1.5" />
+              <text x="516" y="110" text-anchor="middle" fill="#fff" font-size="8.5" font-family="JetBrains Mono, monospace">LiDAR</text>
+              <text id="hwCountOptics" x="516" y="148" text-anchor="middle" fill="#93c5fd" font-size="10" font-family="JetBrains Mono, monospace">0 active</text>
+            </g>
+
+            <!-- Node 5: Lunar / ISRU Module -->
+            <g id="hwNodeLunar" opacity="0.28" style="transition: opacity 0.3s ease;">
+              <rect x="592" y="34" width="102" height="132" rx="10" fill="#022c22" stroke="#34d399" stroke-width="2" />
+              <text x="643" y="60" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700" font-family="Inter, sans-serif">LUNAR ISRU</text>
+              <rect x="610" y="76" width="66" height="44" rx="6" fill="#0f172a" stroke="#34d399" stroke-width="1.5" />
+              <text x="643" y="102" text-anchor="middle" fill="#fff" font-size="9" font-family="JetBrains Mono, monospace">Surface</text>
+              <text id="hwCountLunar" x="643" y="148" text-anchor="middle" fill="#6ee7b7" font-size="10" font-family="JetBrains Mono, monospace">0 active</text>
+            </g>
+
+            <!-- Node 6: Propulsion / Nozzle -->
+            <g id="hwNodeProp" opacity="0.28" style="transition: opacity 0.3s ease;">
+              <polygon points="712,56 776,34 800,34 800,166 776,166 712,144" fill="#2e1065" stroke="#c084fc" stroke-width="2" />
+              <text x="758" y="88" text-anchor="middle" fill="#e9d5ff" font-size="10" font-weight="700" font-family="Inter, sans-serif">PROP</text>
+              <text x="758" y="102" text-anchor="middle" fill="#fff" font-size="8.5" font-family="JetBrains Mono, monospace">Thruster</text>
+              <text x="758" y="114" text-anchor="middle" fill="#fff" font-size="8.5" font-family="JetBrains Mono, monospace">/ Nozzle</text>
+              <text id="hwCountProp" x="758" y="144" text-anchor="middle" fill="#e9d5ff" font-size="9.5" font-family="JetBrains Mono, monospace">0</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Interactive Mission Input Sliders -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-[#050a14] border border-slate-800 rounded-xl p-3.5">
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-slate-400">Margin Reduction Factor</span>
+              <span id="labelMarginPct" class="font-mono text-emerald-400 font-semibold">100%</span>
+            </div>
+            <input id="sliderMarginPct" type="range" min="25" max="150" step="5" value="100" oninput="renderPreview()" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-400">
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-slate-400">Spacecraft / Sites Deployed</span>
+              <span id="labelFleetCount" class="font-mono text-cyan-400 font-semibold">1 Unit</span>
+            </div>
+            <input id="sliderFleetCount" type="range" min="1" max="20" step="1" value="1" oninput="renderPreview()" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-400">
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-slate-400">Launch / Field Cost per lb</span>
+              <span id="labelCostPerLb" class="font-mono text-amber-300 font-semibold">$12,500/lb</span>
+            </div>
+            <input id="sliderCostPerLb" type="range" min="1500" max="25000" step="500" value="12500" oninput="renderPreview()" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-400">
+          </div>
+        </div>
+
+        <!-- Combined Metrics Strip -->
+        <div id="combinedStats" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="bg-[#050a14] border border-emerald-500/30 rounded-xl p-2.5 text-center">
+            <div class="text-[10px] font-mono text-slate-400 uppercase">Total Mass Saved</div>
+            <div id="statMassSaved" class="text-sm sm:text-base font-bold text-emerald-400 font-mono">0 lb</div>
+          </div>
+          <div class="bg-[#050a14] border border-cyan-500/30 rounded-xl p-2.5 text-center">
+            <div class="text-[10px] font-mono text-slate-400 uppercase">Est. Program Savings</div>
+            <div id="statLaunchValue" class="text-sm sm:text-base font-bold text-cyan-400 font-mono">$0</div>
+          </div>
+          <div class="bg-[#050a14] border border-amber-500/30 rounded-xl p-2.5 text-center">
+            <div class="text-[10px] font-mono text-slate-400 uppercase">Stack License (1×)</div>
+            <div id="statListPrice" class="text-sm sm:text-base font-bold text-amber-300 font-mono">$0</div>
+          </div>
+        </div>
+
+        <!-- Dynamic Accomplishment Headline -->
+        <div id="accomplishSummary" class="hidden text-xs text-slate-200 bg-cyan-950/30 border border-cyan-500/30 rounded-xl px-3.5 py-2.5 leading-relaxed"></div>
+      </div>
+
+      <!-- Scrollable Selected Solver Cards -->
+      <div id="previewList" class="p-4 sm:p-5 overflow-y-auto max-h-72 grid grid-cols-1 md:grid-cols-2 gap-3">
+        <!-- Empty State -->
+        <div class="col-span-full text-center py-6 px-4 space-y-2">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-500">
+            <i class="fa-solid fa-hand-pointer text-xl"></i>
+          </div>
+          <h3 class="text-sm font-bold text-slate-200">Tap any hexagon above to build your hardware stack</h3>
+          <p class="text-xs text-slate-400 leading-relaxed max-w-md mx-auto">
+            Selected solvers light up in color in the honeycomb and illuminate their corresponding subsystem on the hardware block diagram above.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const domainThemes = {
+        "Cryo":       { border: "#22d3ee", bg: "linear-gradient(160deg, #0891b2 0%, #164e63 100%)", glow: "rgba(34,211,238,0.6)", badge: "bg-cyan-500/20 text-cyan-300 border-cyan-500/40" },
+        "Power/RF":   { border: "#fbbf24", bg: "linear-gradient(160deg, #d97706 0%, #78350f 100%)", glow: "rgba(251,191,36,0.6)", badge: "bg-amber-500/20 text-amber-300 border-amber-500/40" },
+        "Rad/Shield": { border: "#fb7185", bg: "linear-gradient(160deg, #e11d48 0%, #881337 100%)", glow: "rgba(251,113,133,0.6)", badge: "bg-rose-500/20 text-rose-300 border-rose-500/40" },
+        "Propulsion": { border: "#c084fc", bg: "linear-gradient(160deg, #9333ea 0%, #4c1d95 100%)", glow: "rgba(192,132,252,0.6)", badge: "bg-purple-500/20 text-purple-300 border-purple-500/40" },
+        "Lunar":      { border: "#34d399", bg: "linear-gradient(160deg, #059669 0%, #064e3b 100%)", glow: "rgba(52,211,153,0.6)", badge: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40" },
+        "Optics/Nav": { border: "#60a5fa", bg: "linear-gradient(160deg, #2563eb 0%, #1e3a8a 100%)", glow: "rgba(96,165,250,0.6)", badge: "bg-blue-500/20 text-blue-300 border-blue-500/40" }
+      };
+
+      // Render Top-Center Preview Pane with Live Sliders
+      window.renderPreview = function () {
+        const marginPct = parseInt(document.getElementById('sliderMarginPct').value, 10) || 100;
+        const fleetCount = parseInt(document.getElementById('sliderFleetCount').value, 10) || 1;
+        const costPerLb = parseInt(document.getElementById('sliderCostPerLb').value, 10) || 12500;
+
+        document.getElementById('labelMarginPct').textContent = `${marginPct}%`;
+        document.getElementById('labelFleetCount').textContent = fleetCount === 1 ? '1 Unit' : `${fleetCount} Units`;
+        document.getElementById('labelCostPerLb').textContent = `$${costPerLb.toLocaleString()}/lb`;
+
+        const count = selectedIds.size;
+        document.getElementById('selectedBadge').innerHTML = `Selected: <strong class="text-cyan-400">${count}</strong> / 102`;
+        document.getElementById('previewCountPill').textContent = `${count} Active`;
+
+        // Update Live Hardware Architecture SVG Block Diagram
+        const hwMap = {
+          "Rad/Shield": { node: "hwNodeRad", count: "hwCountRad", suffix: " active" },
+          "Cryo":       { node: "hwNodeCryo", count: "hwCountCryo", suffix: " active" },
+          "Power/RF":   { node: "hwNodePower", count: "hwCountPower", suffix: " active" },
+          "Optics/Nav": { node: "hwNodeOptics", count: "hwCountOptics", suffix: " active" },
+          "Lunar":      { node: "hwNodeLunar", count: "hwCountLunar", suffix: " active" },
+          "Propulsion": { node: "hwNodeProp", count: "hwCountProp", suffix: "" }
+        };
+        const chosenAll = top30Apps.filter(a => selectedIds.has(a.id));
+        Object.keys(hwMap).forEach(cat => {
+          const n = chosenAll.filter(a => a.cat === cat).length;
+          const nodeEl = document.getElementById(hwMap[cat].node);
+          const countEl = document.getElementById(hwMap[cat].count);
+          if (nodeEl) nodeEl.setAttribute('opacity', n > 0 ? '1' : '0.28');
+          if (countEl) countEl.textContent = `${n}${hwMap[cat].suffix}`;
+        });
+        const hwTag = document.getElementById('hwStatusTag');
+        if (hwTag) {
+          hwTag.textContent = count > 0 ? `${count} solver${count > 1 ? 's' : ''} integrated on bus` : 'Standby — Tap hexagons above';
+          hwTag.className = count > 0 ? 'text-[10px] font-mono text-emerald-400 font-semibold' : 'text-[10px] font-mono text-slate-500';
+        }
+
+        const statsEl = document.getElementById('combinedStats');
+        const summaryEl = document.getElementById('accomplishSummary');
+        const listEl = document.getElementById('previewList');
+
+        if (count === 0) {
+          statsEl.classList.add('hidden');
+          summaryEl.classList.add('hidden');
+          listEl.innerHTML = `
+            <div class="col-span-full text-center py-6 px-4 space-y-2">
+              <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-500">
+                <i class="fa-solid fa-hand-pointer text-xl"></i>
+              </div>
+              <h3 class="text-sm font-bold text-slate-200">Tap any hexagon above to build your hardware stack</h3>
+              <p class="text-xs text-slate-400 leading-relaxed max-w-md mx-auto">
+                Selected solvers light up in color in the honeycomb and illuminate their corresponding subsystem on the hardware block diagram above.
+              </p>
+            </div>
+          `;
+          return;
+        }
+
+        const totalMass = chosenAll.reduce((sum, a) => sum + a.savedLb, 0) * (marginPct / 100) * fleetCount;
+        const estValue = totalMass * costPerLb;
+        const listPrice = Math.min(750000, count * 15000);
+
+        statsEl.classList.remove('hidden');
+        summaryEl.classList.remove('hidden');
+        document.getElementById('statMassSaved').textContent = `${Math.round(totalMass).toLocaleString()} lb`;
+        document.getElementById('statLaunchValue').textContent = `$${Math.round(estValue).toLocaleString()}`;
+        document.getElementById('statListPrice').textContent = `$${listPrice.toLocaleString()}`;
+
+        const domains = [...new Set(chosenAll.map(a => a.cat))];
+        summaryEl.innerHTML = `<strong class="text-cyan-300">Combined Stack Impact:</strong> Integrating <strong>${count}</strong> solver${count > 1 ? 's' : ''} across <strong>${domains.join(', ')}</strong> eliminates <strong>${Math.round(totalMass).toLocaleString()} lb</strong> of empirical over-margin across ${fleetCount === 1 ? '1 unit' : fleetCount + ' units'}, saving an estimated <strong class="text-emerald-400">$${Math.round(estValue).toLocaleString()}</strong> at $${costPerLb.toLocaleString()}/lb.`;
+
+        listEl.innerHTML = chosenAll.map(app => {
+          const theme = domainThemes[app.cat];
+          return `
+            <div class="bg-[#050a14] border border-slate-800 rounded-xl p-3.5 flex flex-col justify-between gap-2">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="inline-block px-2 py-0.5 rounded text-[10px] font-mono border ${theme.badge} mb-1">${app.cat}</span>
+                  <h4 class="text-sm font-bold text-white">${app.name}</h4>
+                </div>
+                <button type="button" onclick="toggleHex(${app.id})" class="text-slate-500 hover:text-rose-400 text-xs px-1.5 py-0.5 rounded transition" title="Remove ${app.name}">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+              <p class="text-[11px] text-slate-300 leading-snug">${app.desc}</p>
+              <div class="flex items-center justify-between pt-2 border-t border-slate-800/80 text-[10px] font-mono">
+                <span class="text-emerald-400">-${app.savedLb} lb / unit</span>
+                <a href="${app.url}" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:underline">
+                  Live Demo <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                </a>
+              </div>
+            </div>
+          `;
+        }).join('');
+      };
+
+      // All 102 RF WaveCode Apps
+      const top30Apps = [
+        { id: 1, name: "QUARK-FLUX™", cat: "Rad/Shield", icon: "fa-microchip", savedLb: 22, desc: "Mixed-signal well-tap observer & nanosecond CMOS latchup clamp.", plain: "Stops cosmic rays frying space computer chips.", url: "https://msamsonov1.github.io/QUARK-FLUX/" },
+        { id: 2, name: "AeroBrake", cat: "Propulsion", icon: "fa-plane-arrival", savedLb: 145, desc: "Models atmospheric entry aerobraking trajectories with density adaptation.", plain: "Uses air drag to safely slow spacecraft down.", url: "https://msamsonov1.github.io/AeroBrake/" },
+        { id: 3, name: "aerogelshield", cat: "Cryo", icon: "fa-layer-group", savedLb: 73, desc: "Optimizes aerogel thermal insulation shields coupling radiative-conductive pores.", plain: "Super-light foam blocks extreme heat & cold.", url: "https://msamsonov1.github.io/aerogelshield/" },
+        { id: 4, name: "AnodePlat", cat: "Power/RF", icon: "fa-battery-half", savedLb: 37, desc: "Prevents lithium battery anode plating & dendrite nucleation.", plain: "Stops sharp crystals ruining batteries.", url: "https://msamsonov1.github.io/AnodePlat/" },
+        { id: 5, name: "ArcPlasma", cat: "Propulsion", icon: "fa-bolt", savedLb: 27, desc: "Simulates spacecraft high-voltage plasma arcing & flashover cascades.", plain: "Prevents lightning sparks in space.", url: "https://msamsonov1.github.io/ArcPlasma/" },
+        { id: 6, name: "BatterySwelling", cat: "Power/RF", icon: "fa-battery-three-quarters", savedLb: 56, desc: "Predicts vacuum cell mechanical swelling & Arrhenius gas evolution.", plain: "Stops lithium-ion batteries puffing up or venting.", url: "https://msamsonov1.github.io/BatterySwelling/" },
+        { id: 7, name: "BetaStrobe", cat: "Power/RF", icon: "fa-radiation", savedLb: 22, desc: "Monitors betavoltaic pulsed power generation from isotopic decay.", plain: "Turns nuclear glow into power pulses.", url: "https://msamsonov1.github.io/BetaStrobe/" },
+        { id: 8, name: "bioplant", cat: "Lunar", icon: "fa-seedling", savedLb: 80, desc: "Optimizes closed-loop space crop growth with LED spectrum feedback.", plain: "Tunes grow lights for space plants.", url: "https://msamsonov1.github.io/bioplant/" },
+        { id: 9, name: "biorad", cat: "Rad/Shield", icon: "fa-dna", savedLb: 175, desc: "Assesses biological cosmic radiation shielding & secondary neutron RBE.", plain: "Checks if habitat walls protect astronauts.", url: "https://msamsonov1.github.io/biorad/" },
+        { id: 10, name: "boiloffguard", cat: "Cryo", icon: "fa-snowflake", savedLb: 320, desc: "Minimizes cryogenic propellant tank boil-off with ZBO vent balancing.", plain: "Keeps rocket fuel frozen without leaking.", url: "https://msamsonov1.github.io/boiloffguard/" },
+        { id: 11, name: "BusStability", cat: "Power/RF", icon: "fa-wave-square", savedLb: 47, desc: "Damps constant-power-load negative impedance oscillations.", plain: "Keeps electrical power flowing smoothly.", url: "https://msamsonov1.github.io/BusStability/" },
+        { id: 12, name: "CapBank", cat: "Power/RF", icon: "fa-car-battery", savedLb: 36, desc: "Manages pulsed capacitor bank discharge with fault protection.", plain: "Safely releases giant bursts of electricity.", url: "https://msamsonov1.github.io/CapBank/" },
+        { id: 13, name: "CathodeErosion", cat: "Propulsion", icon: "fa-fire-flame-simple", savedLb: 30, desc: "Predicts electric thruster cathode wear & barium depletion.", plain: "Predicts when ion engines wear out.", url: "https://msamsonov1.github.io/CathodeErosion/" },
+        { id: 14, name: "coldseal", cat: "Cryo", icon: "fa-lock", savedLb: 58, desc: "Evaluates cryogenic valve seal integrity across polymer glass transitions.", plain: "Stops freezing cold pipes from leaking.", url: "https://msamsonov1.github.io/coldseal/" },
+        { id: 15, name: "coldweld", cat: "Optics/Nav", icon: "fa-link", savedLb: 18, desc: "Prevents vacuum metal cold welding & asperity adhesion.", plain: "Stops metal parts sticking together forever.", url: "https://msamsonov1.github.io/coldweld/" },
+        { id: 16, name: "CoreLoss™", cat: "Power/RF", icon: "fa-magnet", savedLb: 69, desc: "Calculates high-frequency magnetic core losses under PWM & radiation.", plain: "Stops power transformers from wasting heat.", url: "https://msamsonov1.github.io/CoreLoss/" },
+        { id: 17, name: "CryoESR", cat: "Cryo", icon: "fa-temperature-arrow-down", savedLb: 16, desc: "Models cryogenic capacitor resistance drift & freeze-out spikes.", plain: "Checks if parts work when frozen.", url: "https://msamsonov1.github.io/CryoESR/" },
+        { id: 18, name: "CryoFoam", cat: "Cryo", icon: "fa-shield-halved", savedLb: 125, desc: "Evaluates cryogenic spray-on foam insulation against cryopumping collapse.", plain: "Tests foam blankets on frozen fuel tanks.", url: "https://msamsonov1.github.io/CryoFoam/" },
+        { id: 19, name: "CryoInduct", cat: "Cryo", icon: "fa-ring", savedLb: 78, desc: "Simulates superconducting inductor cryogenic AC flux-jump quench margins.", plain: "Keeps super-cold magnets from losing power.", url: "https://msamsonov1.github.io/CryoInduct/" },
+        { id: 20, name: "cryo-relief", cat: "Cryo", icon: "fa-wind", savedLb: 40, desc: "Sizes cryogenic tank pressure relief for two-phase choked flow.", plain: "Vents extra gas so tanks don't pop.", url: "https://msamsonov1.github.io/cryo-relief/" },
+        { id: 21, name: "CryoStatot", cat: "Cryo", icon: "fa-icicles", savedLb: 45, desc: "Regulates precision milli-Kelvin cryogenic thermal environments.", plain: "Holds cameras at steady freezing temps.", url: "https://msamsonov1.github.io/CryoStatot/" },
+        { id: 22, name: "DeepSpace-DTN", cat: "Optics/Nav", icon: "fa-satellite", savedLb: 13, desc: "Simulates delay-tolerant deep space networking & occultation routing.", plain: "Saves space messages until planets align.", url: "https://msamsonov1.github.io/DeepSpace-DTN/" },
+        { id: 23, name: "DeepSpace-DTN1", cat: "Optics/Nav", icon: "fa-diagram-project", savedLb: 12, desc: "Models interplanetary bundle routing protocols under latency.", plain: "Resends lost data across deep space.", url: "https://msamsonov1.github.io/DeepSpace-DTN1/" },
+        { id: 24, name: "DeployBoom", cat: "Optics/Nav", icon: "fa-ruler-combined", savedLb: 36, desc: "Simulates flexible spacecraft boom tape-spring snap-through dynamics.", plain: "Unfolds long robot arms without snapping.", url: "https://msamsonov1.github.io/DeployBoom/" },
+        { id: 25, name: "DustErosion", cat: "Lunar", icon: "fa-cloud", savedLb: 26, desc: "Predicts lunar dust surface abrasion & optical-coating pitting.", plain: "Measures how sharp moon dust scratches.", url: "https://msamsonov1.github.io/DustErosion/" },
+        { id: 26, name: "FluxGate", cat: "Optics/Nav", icon: "fa-compass", savedLb: 12, desc: "Calibrates space fluxgate magnetometers against stray ship dipoles.", plain: "Ignores ship noise to measure planets.", url: "https://msamsonov1.github.io/FluxGate/" },
+        { id: 27, name: "fluxpin", cat: "Propulsion", icon: "fa-thumbtack", savedLb: 31, desc: "Models superconducting magnetic flux pinning & 6-DOF levitation.", plain: "Locks parts together using invisible magnets.", url: "https://msamsonov1.github.io/fluxpin/" },
+        { id: 28, name: "FlyWheelSpeed", cat: "Power/RF", icon: "fa-compact-disc", savedLb: 77, desc: "Optimizes flywheel kinetic energy storage & attitude torque.", plain: "Spins heavy wheels to store energy.", url: "https://msamsonov1.github.io/FlyWheelSpeed/" },
+        { id: 29, name: "GaNFreeze", cat: "Cryo", icon: "fa-microchip", savedLb: 18, desc: "Tests cryogenic gallium nitride transistors exploiting 2DEG mobility at 40K.", plain: "Makes computer chips faster when frozen.", url: "https://msamsonov1.github.io/GaNFreeze/" },
+        { id: 30, name: "GaNTherm", cat: "Power/RF", icon: "fa-temperature-high", savedLb: 57, desc: "Predicts GaN junction overheating & diamond-spreader damping.", plain: "Pulls heat away from tiny radar & BDA chips.", url: "https://msamsonov1.github.io/GaNTherm/" },
+        { id: 31, name: "GasPerm", cat: "Lunar", icon: "fa-lungs", savedLb: 62, desc: "Calculates habitat liner gas permeation under lunar thermal cycles.", plain: "Stops breathable air sneaking through walls.", url: "https://msamsonov1.github.io/GasPerm/" },
+        { id: 32, name: "HighVoltEMI", cat: "Power/RF", icon: "fa-bolt", savedLb: 67, desc: "Models high-voltage switching noise for >24 dB EMI suppression.", plain: "Stops power wires scrambling P25 & radio signals.", url: "https://msamsonov1.github.io/HighVoltEMI/" },
+        { id: 33, name: "hydroextract", cat: "Lunar", icon: "fa-droplet", savedLb: 108, desc: "Models microwave-assisted sublimation to extract water from PSR ice.", plain: "Bakes frozen moon dirt for drinkable water.", url: "https://msamsonov1.github.io/hydroextract/" },
+        { id: 34, name: "HyperShield", cat: "Rad/Shield", icon: "fa-shield-virus", savedLb: 170, desc: "Designs multi-wall Whipple armor shields for hypervelocity impacts.", plain: "Shatters tiny space rocks before impact.", url: "https://msamsonov1.github.io/HyperShield/" },
+        { id: 35, name: "InSituSieve", cat: "Lunar", icon: "fa-filter", savedLb: 55, desc: "Sorts lunar regolith particle sizes via electrostatic traveling waves.", plain: "Sorts moon dust using static electricity.", url: "https://msamsonov1.github.io/InSituSieve/" },
+        { id: 36, name: "kilopowerstirling", cat: "Power/RF", icon: "fa-atom", savedLb: 205, desc: "Simulates dual-opposed free-piston nuclear Stirling power conversion.", plain: "Turns nuclear heat into steady electricity.", url: "https://msamsonov1.github.io/kilopowerstirling/" },
+        { id: 37, name: "lasersinter", cat: "Lunar", icon: "fa-cubes", savedLb: 70, desc: "Models lunar regolith laser sintering melt-pool control without binders.", plain: "Melts moon dust with lasers into bricks.", url: "https://msamsonov1.github.io/lasersinter/" },
+        { id: 38, name: "LonarGlow", cat: "Lunar", icon: "fa-sun", savedLb: 14, desc: "Analyzes electrostatic lunar horizon glow & levitated dust clouds.", plain: "Tracks floating moon dust at sunset.", url: "https://msamsonov1.github.io/LonarGlow/" },
+        { id: 39, name: "MagDock", cat: "Optics/Nav", icon: "fa-handshake", savedLb: 38, desc: "Simulates electromagnetic spacecraft soft docking with zero propellant.", plain: "Pulls spaceships together gently with magnets.", url: "https://msamsonov1.github.io/MagDock/" },
+        { id: 40, name: "MagLevWheel", cat: "Optics/Nav", icon: "fa-circle-notch", savedLb: 50, desc: "Models frictionless magnetic reaction wheels for vibration isolation.", plain: "Floats spinning wheels so cameras don't shake.", url: "https://msamsonov1.github.io/MagLevWheel/" },
+        { id: 41, name: "MagnetToDamper", cat: "Optics/Nav", icon: "fa-rotate", savedLb: 22, desc: "Damps satellite nutation via B-dot magnetorquers without gyros.", plain: "Pushes Earth's magnetic field to stop spinning.", url: "https://msamsonov1.github.io/MagnetToDamper/" },
+        { id: 42, name: "MagSwitch", cat: "Power/RF", icon: "fa-toggle-on", savedLb: 20, desc: "Controls contactless arc-free high-voltage vacuum DC switching.", plain: "Flips power switches safely using magnets.", url: "https://msamsonov1.github.io/MagSwitch/" },
+        { id: 43, name: "MagTether", cat: "Propulsion", icon: "fa-bezier-curve", savedLb: 105, desc: "Simulates electrodynamic tether orbital propulsion & Lorentz drag.", plain: "Uses a long wire to push satellites.", url: "https://msamsonov1.github.io/MagTether/" },
+        { id: 44, name: "micronozzle", cat: "Propulsion", icon: "fa-jet-fighter-up", savedLb: 10, desc: "Optimizes CubeSat cold-gas micronozzle thrust in slip-flow.", plain: "Shapes tiny gas jets to steer mini-satellites.", url: "https://msamsonov1.github.io/micronozzle/" },
+        { id: 45, name: "micropore", cat: "Lunar", icon: "fa-braille", savedLb: 34, desc: "Models microporous membrane CO2 scrubbing without consumables.", plain: "Filters out bad air through tiny holes.", url: "https://msamsonov1.github.io/micropore/" },
+        { id: 46, name: "MoonCharge", cat: "Lunar", icon: "fa-bolt", savedLb: 16, desc: "Predicts lunar surface electrostatic charging & wake potentials.", plain: "Warns about giant static shocks on Moon.", url: "https://msamsonov1.github.io/MoonCharge/" },
+        { id: 47, name: "nasa-cryo-cfm", cat: "Cryo", icon: "fa-gas-pump", savedLb: 245, desc: "Simulates chilldown-free no-vent cryogenic fluid management transfers.", plain: "Refuels cold rocket tanks in zero gravity.", url: "https://msamsonov1.github.io/nasa-cryo-cfm/" },
+        { id: 48, name: "HTS-Propulsion", cat: "Propulsion", icon: "fa-rocket", savedLb: 280, desc: "Models 2G REBCO high-temperature superconducting plasma thrusters.", plain: "Uses super-magnets to blast plasma fast.", url: "https://msamsonov1.github.io/nasa-sbir-hts-propulsion/" },
+        { id: 49, name: "NucPore", cat: "Propulsion", icon: "fa-atom", savedLb: 113, desc: "Models nuclear thermal fuel porosity & cermet cracking at 2800K.", plain: "Stops super-hot nuclear fuel from cracking.", url: "https://msamsonov1.github.io/NucPore/" },
+        { id: 50, name: "OptiJitter", cat: "Optics/Nav", icon: "fa-satellite-dish", savedLb: 30, desc: "Stabilizes laser communications pointing jitter below 1 microradian.", plain: "Steadies tiny mirrors to aim space lasers.", url: "https://msamsonov1.github.io/OptiJitter/" },
+        { id: 51, name: "optocryo", cat: "Cryo", icon: "fa-eye", savedLb: 37, desc: "Models cryogenic optical sensor alignment down to 20K.", plain: "Keeps telescope mirrors focused when freezing.", url: "https://msamsonov1.github.io/optocryo/" },
+        { id: 52, name: "OptoFiber", cat: "Rad/Shield", icon: "fa-network-wired", savedLb: 20, desc: "Predicts radiation-induced fiber optic darkening & photobleaching.", plain: "Clears foggy glass cables hit by radiation.", url: "https://msamsonov1.github.io/OptoFiber/" },
+        { id: 53, name: "OptoIsolator", cat: "Rad/Shield", icon: "fa-lightbulb", savedLb: 9, desc: "Evaluates optocoupler radiation degradation & CTR roll-off.", plain: "Uses light beams to safely pass signals.", url: "https://msamsonov1.github.io/OptoIsolator/" },
+        { id: 54, name: "plasmanozzle", cat: "Propulsion", icon: "fa-compass", savedLb: 82, desc: "Shapes magnetic nozzle plasma exhaust & ambipolar detachment.", plain: "Guides hot rocket plasma with magnetic walls.", url: "https://msamsonov1.github.io/plasmanozzle/" },
+        { id: 55, name: "plumeerosion", cat: "Propulsion", icon: "fa-fire", savedLb: 102, desc: "Predicts rocket plume regolith cratering & ejecta trajectories.", plain: "Predicts flying rocks when rockets land.", url: "https://msamsonov1.github.io/plumeerosion/" },
+        { id: 56, name: "PyroSwitch", cat: "Power/RF", icon: "fa-bomb", savedLb: 15, desc: "Simulates low-shock hermetically sealed pyrotechnic circuit breakers.", plain: "Uses tiny firecrackers to cut power fast.", url: "https://msamsonov1.github.io/PyroSwitch/" },
+        { id: 57, name: "RadBurn", cat: "Rad/Shield", icon: "fa-radiation", savedLb: 68, desc: "Tracks cumulative ionizing radiation dose with ray-traced sectors.", plain: "Counts radiation hits before chips break.", url: "https://msamsonov1.github.io/RadBurn/" },
+        { id: 58, name: "RadiatorFreeze", cat: "Cryo", icon: "fa-temperature-low", savedLb: 64, desc: "Prevents spacecraft thermal radiator freezing during eclipse.", plain: "Stops cooling pipes freezing in Earth's shadow.", url: "https://msamsonov1.github.io/RadiatorFreeze/" },
+        { id: 59, name: "radlatch", cat: "Rad/Shield", icon: "fa-shield", savedLb: 16, desc: "Protects electronics against single-event latchups in microseconds.", plain: "Reboots frozen chips before they fry.", url: "https://msamsonov1.github.io/radlatch/" },
+        { id: 60, name: "regodrill", cat: "Lunar", icon: "fa-screwdriver-wrench", savedLb: 73, desc: "Optimizes percussive-rotary lunar regolith drilling in 1/6g.", plain: "Digs into hard moon ground without bouncing.", url: "https://msamsonov1.github.io/regodrill/" },
+        { id: 61, name: "regoglass", cat: "Lunar", icon: "fa-wine-glass", savedLb: 56, desc: "Simulates anhydrous lunar regolith basalt fiber glass casting.", plain: "Melts moon rocks into strong glass fibers.", url: "https://msamsonov1.github.io/regoglass/" },
+        { id: 62, name: "regolith-sinter", cat: "Lunar", icon: "fa-cubes-stacked", savedLb: 70, desc: "Models microwave regolith impedance sintering in ilmenite.", plain: "Cooks moon dust in a microwave oven.", url: "https://msamsonov1.github.io/regolith-impedance-sintering-sim/" },
+        { id: 63, name: "regoshield", cat: "Rad/Shield", icon: "fa-shield-halved", savedLb: 135, desc: "Calculates regolith habitat radiation shielding against GCR cascades.", plain: "Piles moon dirt on roofs to block rays.", url: "https://msamsonov1.github.io/regoshield/" },
+        { id: 64, name: "SmartBearing", cat: "Optics/Nav", icon: "fa-gear", savedLb: 20, desc: "Monitors vacuum mechanical bearing health & MoS2 film depletion.", plain: "Listens for dry, grinding robot joints.", url: "https://msamsonov1.github.io/SmartBearing/" },
+        { id: 65, name: "SolarShunt", cat: "Power/RF", icon: "fa-solar-panel", savedLb: 34, desc: "Regulates excess solar array power with sequential switching shunts.", plain: "Dumps extra solar power safely.", url: "https://msamsonov1.github.io/SolarShunt/" },
+        { id: 66, name: "solar-snap", cat: "Optics/Nav", icon: "fa-expand", savedLb: 28, desc: "Simulates solar wing hinge latching & end-of-travel shock loads.", plain: "Unfolds solar wings gently without cracking.", url: "https://msamsonov1.github.io/solar-snap/" },
+        { id: 67, name: "solidox", cat: "Lunar", icon: "fa-wind", savedLb: 80, desc: "Models direct CO2-to-O2 solid oxide ceramic oxygen electrolysis.", plain: "Splits Mars air into breathable oxygen.", url: "https://msamsonov1.github.io/solidox/" },
+        { id: 68, name: "SparkPlasma", cat: "Lunar", icon: "fa-bolt-lightning", savedLb: 62, desc: "Simulates pulsed-current spark plasma regolith sintering.", plain: "Zaps moon dust with electricity into bricks.", url: "https://msamsonov1.github.io/SparkPlasma/" },
+        { id: 69, name: "StarTrack", cat: "Optics/Nav", icon: "fa-crosshairs", savedLb: 19, desc: "Simulates autonomous star tracker attitude under proton noise.", plain: "Matches star patterns to find ship direction.", url: "https://msamsonov1.github.io/StarTrack/" },
+        { id: 70, name: "SuperCap", cat: "Power/RF", icon: "fa-battery-full", savedLb: 40, desc: "Models wide-temperature ionic-liquid space supercapacitor buffering.", plain: "Stores quick bursts of power in cold.", url: "https://msamsonov1.github.io/SuperCap/" },
+        { id: 71, name: "SuperConBus", cat: "Power/RF", icon: "fa-bolt-lightning", savedLb: 185, desc: "Simulates lossless megawatt superconducting power buses.", plain: "Sends giant power through super-cold wires.", url: "https://msamsonov1.github.io/SuperConBus/" },
+        { id: 72, name: "TerraLens-Cloud", cat: "Optics/Nav", icon: "fa-cloud-sun", savedLb: 15, desc: "Onboard hyperspectral cloud-masking saves downlink bandwidth.", plain: "Deletes cloudy photos before sending to Earth.", url: "https://msamsonov1.github.io/TerraLens-Cloud/" },
+        { id: 73, name: "ThermoFuse", cat: "Cryo", icon: "fa-plug-circle-bolt", savedLb: 12, desc: "Models resettable shape-memory alloy thermal overload fuses.", plain: "Cuts power when hot, resets when cool.", url: "https://msamsonov1.github.io/ThermoFuse/" },
+        { id: 74, name: "VenusDrop", cat: "Propulsion", icon: "fa-meteor", savedLb: 95, desc: "Simulates Venus atmospheric descent probes & supercritical CO2 buoyancy.", plain: "Helps probes survive Venus acid and heat.", url: "https://msamsonov1.github.io/VenusDrop/" },
+        { id: 75, name: "wheelslip", cat: "Lunar", icon: "fa-truck-monster", savedLb: 46, desc: "Predicts lunar rover wheel traction & sinkage in low-gravity regolith.", plain: "Keeps rover wheels from getting stuck in dust.", url: "https://msamsonov1.github.io/wheelslip/" },
+        { id: 76, name: "zerobubbles", cat: "Cryo", icon: "fa-bubbles", savedLb: 56, desc: "Controls microgravity propellant vapor bubbles with capillary vanes.", plain: "Uses metal fins to trap fuel bubbles.", url: "https://msamsonov1.github.io/zerobubbles/" },
+        { id: 77, name: "ZeroVolt", cat: "Power/RF", icon: "fa-battery-empty", savedLb: 24, desc: "Protects batteries against deep discharge via cell bypass.", plain: "Bypasses dead battery cells so power stays on.", url: "https://msamsonov1.github.io/ZeroVolt/" },
+        { id: 78, name: "MagCoreSat", cat: "Power/RF", icon: "fa-magnet", savedLb: 36, desc: "Prevents satellite transformer core saturation in geomagnetic storms.", plain: "Keeps power converters working in solar storms.", url: "https://msamsonov1.github.io/MagCoreSat/" },
+        { id: 79, name: "SolidElectrolyte", cat: "Power/RF", icon: "fa-square", savedLb: 72, desc: "Models zero-flammability solid-state ceramic space battery cells.", plain: "Replaces battery liquid with safe solid ceramic.", url: "https://msamsonov1.github.io/SolidElectrolyte/" },
+        { id: 80, name: "WirelessLunarPad", cat: "Lunar", icon: "fa-wifi", savedLb: 39, desc: "Simulates dust-immune inductive wireless lunar rover charging.", plain: "Charges moon rovers wirelessly without plugs.", url: "https://msamsonov1.github.io/WirelessLunarPad/" },
+        { id: 81, name: "ThermoCap", cat: "Cryo", icon: "fa-temperature-half", savedLb: 14, desc: "Evaluates capacitor thermal drift stability across 300K swings.", plain: "Keeps electronics steady during wild temps.", url: "https://msamsonov1.github.io/ThermoCap/" },
+        { id: 82, name: "MagShield", cat: "Rad/Shield", icon: "fa-magnet", savedLb: 200, desc: "Models active toroidal superconducting magnetic radiation deflection.", plain: "Creates a magnetic shield against radiation.", url: "https://msamsonov1.github.io/MagShield/" },
+        { id: 83, name: "PVRegoShort", cat: "Lunar", icon: "fa-solar-panel", savedLb: 26, desc: "Detects dust-induced conductive lunar solar panel string shorts.", plain: "Finds where moon dust shorts solar panels.", url: "https://msamsonov1.github.io/PVRegoShort/" },
+        { id: 84, name: "SwitchedReluct", cat: "Optics/Nav", icon: "fa-fan", savedLb: 31, desc: "Controls magnet-free switched reluctance motors for 500C heat.", plain: "Builds tough motors for oven-hot planets.", url: "https://msamsonov1.github.io/SwitchedReluct/" },
+        { id: 85, name: "PyroIsolation", cat: "Power/RF", icon: "fa-shield-cat", savedLb: 18, desc: "Isolates dual-fault-tolerant optically triggered pyrotechnic bus faults.", plain: "Blocks stray sparks from firing bolts early.", url: "https://msamsonov1.github.io/PyroIsolation/" },
+        { id: 86, name: "TetherHarvest", cat: "Power/RF", icon: "fa-bolt", savedLb: 83, desc: "Harvests kilowatt orbital geomagnetic tether power.", plain: "Drags a wire through space to make electricity.", url: "https://msamsonov1.github.io/TetherHarvest/" },
+        { id: 87, name: "RadGate", cat: "Rad/Shield", icon: "fa-door-closed", savedLb: 13, desc: "Simulates dual-interlocked radiation-hardened logic gate switching.", plain: "Copies memory so radiation can't scramble.", url: "https://msamsonov1.github.io/RadGate/" },
+        { id: 88, name: "MagPlume", cat: "Propulsion", icon: "fa-fire", savedLb: 50, desc: "Deflects ionized plume using magnets to protect solar wings.", plain: "Bends rocket exhaust away from solar panels.", url: "https://msamsonov1.github.io/MagPlume/" },
+        { id: 89, name: "cryoswitch", cat: "Cryo", icon: "fa-toggle-off", savedLb: 19, desc: "Simulates magnetically toggled cryogenic superconducting thermal switches.", plain: "Uses magnets to turn heat flow on/off.", url: "https://msamsonov1.github.io/cryoswitch/" },
+        { id: 90, name: "LunarRegoGround", cat: "Lunar", icon: "fa-plug", savedLb: 23, desc: "Models dry-regolith high-impedance lunar electrical grounding.", plain: "Safely grounds wires in dry moon dirt.", url: "https://msamsonov1.github.io/LunarRegoGround/" },
+        { id: 91, name: "ThermSwitch", cat: "Cryo", icon: "fa-thermometer", savedLb: 16, desc: "Regulates passive paraffin thermal switches for lunar night.", plain: "Uses melting wax to trap heat at night.", url: "https://msamsonov1.github.io/ThermSwitch/" },
+        { id: 92, name: "FluxAnchor", cat: "Optics/Nav", icon: "fa-anchor", savedLb: 29, desc: "Models non-contact superconducting magnetic station-keeping anchors.", plain: "Keeps flying satellites lined up without touching.", url: "https://msamsonov1.github.io/FluxAnchor/" },
+        { id: 93, name: "InverterDeadTime", cat: "Power/RF", icon: "fa-stopwatch", savedLb: 22, desc: "Optimizes power inverter dead-time switching to cut losses.", plain: "Times fast switches so they never short-circuit.", url: "https://msamsonov1.github.io/InverterDeadTime/" },
+        { id: 94, name: "FissionPump", cat: "Power/RF", icon: "fa-industry", savedLb: 68, desc: "Simulates zero-moving-part annular linear induction NaK coolant pumps.", plain: "Pumps liquid metal using magnets.", url: "https://msamsonov1.github.io/FissionPump/" },
+        { id: 95, name: "CryoRelay", cat: "Cryo", icon: "fa-snowflake", savedLb: 15, desc: "Prevents electromechanical relay contact bounce welding at LHe temps.", plain: "Keeps electrical switches working in deep freeze.", url: "https://msamsonov1.github.io/CryoRelay/" },
+        { id: 96, name: "SolarCellAnneal", cat: "Rad/Shield", icon: "fa-sun", savedLb: 23, desc: "In-orbit forward-bias thermal annealing heals solar lattice defects.", plain: "Warms solar panels to heal radiation damage.", url: "https://msamsonov1.github.io/SolarCellAnneal/" },
+        { id: 97, name: "BatterySEI", cat: "Power/RF", icon: "fa-battery-quarter", savedLb: 36, desc: "Tracks battery solid-electrolyte interphase growth & capacity fade.", plain: "Predicts how fast batteries age in space.", url: "https://msamsonov1.github.io/BatterySEI/" },
+        { id: 98, name: "MagBearJitter", cat: "Optics/Nav", icon: "fa-wave-square", savedLb: 31, desc: "Suppresses magnetic bearing micro-vibration jitter via feedforward.", plain: "Cancels tiny wobbles in floating spinning wheels.", url: "https://msamsonov1.github.io/MagBearJitter/" },
+        { id: 99, name: "RESONANTCOUPLER", cat: "Power/RF", icon: "fa-tower-cell", savedLb: 28, desc: "Optimizes wireless resonant power transfer across solar gimbals.", plain: "Beams power across spinning joints without wires.", url: "https://msamsonov1.github.io/RESONANTCOUPLER/" },
+        { id: 100, name: "PyroDischarge", cat: "Power/RF", icon: "fa-bolt", savedLb: 14, desc: "Models capacitive pyrotechnic ignition pulses under cold-soak.", plain: "Delivers strong sparks to fire bolts in cold.", url: "https://msamsonov1.github.io/PyroDischarge/" },
+        { id: 101, name: "ThermoPileDrift", cat: "Cryo", icon: "fa-temperature-empty", savedLb: 11, desc: "Corrects space thermopile sensor drift with blackbody calibration.", plain: "Fixes heat sensors so they stay accurate.", url: "https://msamsonov1.github.io/ThermoPileDrift/" },
+        { id: 102, name: "DebrisSweep™", cat: "Propulsion", icon: "fa-orbit", savedLb: 130, desc: "Active orbital debris remediation with eddy-current detumbling & tether drag.", plain: "Safely slows and deorbits tumbling space junk.", url: "https://rfwavecode.com" }
+      ];
+
+      const selectedIds = new Set();
+
+      // Render 102-Hexagon Interlocking Border-Sharing Honeycomb (14 alternating rows of 7 and 8 = 102 exact!)
+      function renderGrid() {
+        const grid = document.getElementById('honeycombGrid');
+        const rowSizes = [7, 8, 7, 8, 7, 8, 7, 8, 7, 8, 7, 8, 7, 5]; // Sums to exactly 102
+        let offset = 0;
+        const rowsHtml = rowSizes.map(size => {
+          const slice = top30Apps.slice(offset, offset + size);
+          offset += size;
+          const cells = slice.map(app => {
+            const theme = domainThemes[app.cat];
+            const isActive = selectedIds.has(app.id);
+            return `
+              <div class="hex-wrap ${isActive ? 'active' : ''}"
+                   data-id="${app.id}"
+                   onclick="toggleHex(${app.id})"
+                   style="--hex-border:${theme.border}; --hex-bg:${theme.bg}; --hex-glow:${theme.glow};"
+                   title="Tap to toggle ${app.name}">
+                <div class="hex-outer">
+                  <div class="hex-inner">
+                    <i class="fa-solid ${app.icon} hex-icon"></i>
+                    <span class="hex-label">${app.name}</span>
+                    <span class="hex-num">#${String(app.id).padStart(2, '0')}</span>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+          return `<div class="hex-row">${cells}</div>`;
+        }).join('');
+        grid.innerHTML = `<div class="honeycomb-inner">${rowsHtml}</div>`;
+      }
+
+      // Toggle a Single Hexagon
+      window.toggleHex = function (id) {
+        if (selectedIds.has(id)) {
+          selectedIds.delete(id);
+        } else {
+          selectedIds.add(id);
+        }
+        renderGrid();
+        renderPreview();
+      };
+
+      // Quick Bundle Presets
+      window.selectTopBundle = function (type) {
+        selectedIds.clear();
+        if (type === 'das') {
+          [32, 30, 52, 69, 6, 73].forEach(id => selectedIds.add(id));
+        } else if (type === 'transit') {
+          // 18-App Transit & EV Fleet Suite (Traction Power, Battery Safety, Wayside Comms)
+          [4, 6, 11, 12, 16, 28, 30, 32, 42, 52, 56, 70, 73, 77, 79, 93, 97, 99].forEach(id => selectedIds.add(id));
+        } else if (type === 'cryo') {
+          top30Apps.filter(a => a.cat === 'Cryo').forEach(a => selectedIds.add(a.id));
+        } else if (type === 'rad') {
+          top30Apps.filter(a => a.cat === 'Rad/Shield').forEach(a => selectedIds.add(a.id));
+        } else if (type === 'prop') {
+          top30Apps.filter(a => a.cat === 'Propulsion').forEach(a => selectedIds.add(a.id));
+        } else if (type === 'lunar') {
+          top30Apps.filter(a => a.cat === 'Lunar').forEach(a => selectedIds.add(a.id));
+        } else if (type === 'optics') {
+          top30Apps.filter(a => a.cat === 'Optics/Nav').forEach(a => selectedIds.add(a.id));
+        } else if (type === 'artemis') {
+          [1, 10, 14, 47, 48, 82, 33, 80].forEach(id => selectedIds.add(id));
+        }
+        renderGrid();
+        renderPreview();
+      };
+
+      // Clear All
+      window.clearAllSelections = function () {
+        selectedIds.clear();
+        renderGrid();
+        renderPreview();
+      };
+
+      renderGrid();
+      renderPreview();
+    })();
+  </script>
+</body>
+</html>
